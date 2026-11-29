@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../lib/api/client'
+import { getLoginDestination } from '../login-redirect'
 import { useAuth } from '../use-auth'
 
 const loginSchema = z.object({
@@ -29,9 +30,7 @@ export function LoginPage() {
       const currentUser = await login(data.email.toLowerCase(), data.password)
       const state = location.state as { from?: string } | null
       const fromQuery = new URLSearchParams(location.search).get('from')
-      const destination = currentUser.role === 'lector'
-        ? '/dashboard'
-        : state?.from ?? fromQuery ?? '/dashboard'
+      const destination = getLoginDestination(currentUser.role, state?.from ?? fromQuery ?? undefined)
       navigate(destination, { replace: true })
     } catch (error) {
       console.error('Error al iniciar sesión:', error)
