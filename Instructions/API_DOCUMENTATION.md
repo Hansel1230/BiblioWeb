@@ -492,13 +492,16 @@ Respuesta `201`:
 ```json
 {
   "id": 30,
-  "userId": 1,
-  "bookId": 1,
-  "copyId": null,
-  "status": "Pending",
-  "createdAt": "2026-11-01T15:00:00Z",
-  "approvedAt": null,
-  "pickupExpiresAt": null
+  "idUsuario": 1,
+  "nombreUsuario": "Ana Pérez",
+  "idLibro": 1,
+  "tituloLibro": "Clean Code",
+  "idEjemplar": null,
+  "codigoInventario": null,
+  "estado": 0,
+  "fechaCreacion": "2026-11-01T15:00:00Z",
+  "fechaAprobacion": null,
+  "fechaExpiracionRetiro": null
 }
 ```
 

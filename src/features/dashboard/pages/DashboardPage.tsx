@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react'
+import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
+import { getBookCopy } from '../../books/services/copies-service'
 import { useAuth } from '../../auth/use-auth'
 import { useBooks } from '../../books/hooks/useBooks'
 import { useUserLoans } from '../../loans/hooks/useLoans'
+import { getUser } from '../../users/services/users-service'
+import type { DashboardActivity } from '../../../types'
 import {
   useDashboard,
   useDashboardAlerts,
@@ -41,6 +45,58 @@ function formatActivityDate(value?: string) {
   return Number.isNaN(date.getTime())
     ? value
     : date.toLocaleString('es-DO', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+function RecentActivityList({ activities }: { activities: DashboardActivity[] }) {
+  const userQueries = useQueries({
+    queries: activities.map((activity) => ({
+      queryKey: ['users', 'detail', activity.userId],
+      queryFn: () => {
+        if (activity.userId === undefined) throw new Error('El préstamo no contiene el usuario.')
+        return getUser(activity.userId)
+      },
+      enabled: activity.userId !== undefined && !activity.subject,
+    })),
+  })
+  const copyQueries = useQueries({
+    queries: activities.map((activity) => ({
+      queryKey: ['book-copies', 'detail', activity.copyId],
+      queryFn: () => {
+        if (activity.copyId === undefined) throw new Error('El préstamo no contiene el ejemplar.')
+        return getBookCopy(activity.copyId)
+      },
+      enabled: activity.copyId !== undefined && !activity.description,
+    })),
+  })
+
+  return (
+    <ul className="list">
+      {activities.map((activity, index) => {
+        const userQuery = userQueries[index]
+        const copyQuery = copyQueries[index]
+        const userName = activity.subject ?? userQuery?.data?.name
+          ?? (activity.userId === undefined || userQuery?.isError ? 'Nombre no disponible' : 'Cargando nombre…')
+        const copyCode = activity.description ?? copyQuery?.data?.inventoryCode
+          ?? (activity.copyId === undefined || copyQuery?.isError ? 'Código de ejemplar no disponible' : 'Cargando código…')
+
+        return (
+          <li key={activity.id}>
+            <span>
+              <strong>{userName}</strong>
+              <br />
+              {copyCode}
+              {userQuery?.isError && <small className="error-text"> No se pudo cargar el nombre.</small>}
+              {copyQuery?.isError && <small className="error-text"> No se pudo cargar el ejemplar.</small>}
+            </span>
+            <span>
+              {activity.status && <>{activity.status}<br /></>}
+              {formatActivityDate(activity.borrowedAt)}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 export function DashboardPage() {
@@ -158,21 +214,7 @@ function AdminDashboard() {
           isEmpty={activities.length === 0}
           emptyMessage="No hay préstamos recientes."
         >
-          <ul className="list">
-            {activities.map((activity) => (
-              <li key={activity.id}>
-                <span>
-                  <strong>{activity.subject ?? `Usuario #${activity.userId ?? '—'}`}</strong>
-                  <br />
-                  {activity.description ?? `Ejemplar #${activity.copyId ?? '—'}`}
-                </span>
-                <span>
-                  {activity.status && <>{activity.status}<br /></>}
-                  {formatActivityDate(activity.borrowedAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <RecentActivityList activities={activities} />
         </DashboardPanel>
 
         <DashboardPanel

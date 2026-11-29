@@ -52,15 +52,19 @@ export function cancelReservation(id: number): Promise<void> {
 
 type ReservationResponse = {
   id: number
-  userId: number
-  bookId: number
-  status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled' | 'PickedUp' | 'Expired'
-  createdAt: string
-  pickupExpiresAt?: string | null
+  idUsuario: number
+  nombreUsuario?: string | null
+  idLibro: number
+  tituloLibro?: string | null
+  idEjemplar?: number | null
+  codigoInventario?: string | null
+  estado: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled' | 'PickedUp' | 'Expired' | number
+  fechaCreacion: string
+  fechaExpiracionRetiro?: string | null
 }
 
 function mapReservation(reservation: ReservationResponse): Reservation {
-  const statusMap: Record<ReservationResponse['status'], Reservation['status']> = {
+  const statusMap: Record<Exclude<ReservationResponse['estado'], number>, Reservation['status']> = {
     Pending: 'pending',
     Approved: 'approved',
     Rejected: 'rejected',
@@ -68,12 +72,18 @@ function mapReservation(reservation: ReservationResponse): Reservation {
     PickedUp: 'pickedUp',
     Expired: 'expired',
   }
+  const numericStatuses: Reservation['status'][] = ['pending', 'approved', 'rejected', 'cancelled', 'pickedUp', 'expired']
+  const status: Reservation['status'] = typeof reservation.estado === 'number'
+    ? numericStatuses[reservation.estado] ?? 'pending'
+    : statusMap[reservation.estado]
+
   return {
     id: reservation.id,
-    userId: reservation.userId,
-    bookId: reservation.bookId,
-    status: statusMap[reservation.status],
-    createdAt: reservation.createdAt,
-    expiresAt: reservation.pickupExpiresAt ?? undefined,
+    userId: reservation.idUsuario,
+    bookId: reservation.idLibro,
+    bookTitle: reservation.tituloLibro ?? undefined,
+    status,
+    createdAt: reservation.fechaCreacion,
+    expiresAt: reservation.fechaExpiracionRetiro ?? undefined,
   }
 }

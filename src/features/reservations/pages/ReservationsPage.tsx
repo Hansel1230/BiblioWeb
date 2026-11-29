@@ -45,7 +45,7 @@ export function ReservationsPage() {
               const book = books.find((item) => item.id === reservation.bookId)
               const canCancel = reservation.status === 'pending' || reservation.status === 'approved'
               return <tr key={reservation.id}>
-                <td>{book?.title ?? `Libro #${reservation.bookId}`}</td>
+                <td>{reservation.bookTitle ?? book?.title ?? 'Libro no disponible'}</td>
                 <td>{new Date(reservation.createdAt).toLocaleDateString('es-DO')}</td>
                 <td>{reservation.status}</td>
                 <td>{canCancel && <button type="button" className="table-button danger-button" onClick={() => {

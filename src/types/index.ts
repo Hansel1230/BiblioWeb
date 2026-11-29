@@ -138,6 +138,7 @@ export type Reservation = {
   id: number
   userId: number
   bookId: number
+  bookTitle?: string
   status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired' | 'pickedUp'
   createdAt: string
   expiresAt?: string
