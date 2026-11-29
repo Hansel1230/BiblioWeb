@@ -236,7 +236,7 @@ Contrato esperado para una reserva:
 Configura la URL base mediante una variable de entorno:
 
 ```env
-VITE_API_BASE_URL=https://localhost:7000/api
+VITE_API_URL=http://localhost:5003
 VITE_DATA_SOURCE=api
 ```
 
@@ -265,7 +265,7 @@ La rama `feat/frontend-todo-improvements` incluye además:
 - Pantallas completas de acceso denegado y página no encontrada.
 
 Si `VITE_DATA_SOURCE` no se define, se utiliza `api`. Si el modo API no tiene
-`VITE_API_BASE_URL`, la aplicación muestra un error explícito en lugar de
+`VITE_API_URL`, la aplicación muestra un error explícito en lugar de
 conectarse a un dominio ficticio.
 
 No se deben incluir tokens, contraseñas ni credenciales reales en el repositorio.

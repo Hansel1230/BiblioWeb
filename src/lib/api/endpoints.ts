@@ -5,6 +5,7 @@ export const endpoints = {
   categories: '/api/categories',
   copies: '/api/copies',
   users: '/api/users',
+  fines: '/api/fines',
   loans: '/api/loans',
   login: '/api/auth/login',
   register: '/api/auth/register',

@@ -5,7 +5,7 @@ describe('api client', () => {
   beforeEach(() => {
     vi.resetModules()
     vi.restoreAllMocks()
-    vi.stubEnv('VITE_API_BASE_URL', 'https://api.test')
+    vi.stubEnv('VITE_API_URL', 'https://api.test')
     vi.stubEnv('VITE_API_TIMEOUT_MS', '10')
     window.localStorage.clear()
   })
@@ -24,6 +24,40 @@ describe('api client', () => {
     expect(request.method).toBe('POST')
     expect(headers.get('Authorization')).toBe('Bearer access-token')
     expect(headers.get('Accept')).toBe('application/json')
+  })
+
+  it('does not send authorization when no token is stored', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { apiPost } = await import('./client')
+
+    await expect(apiPost<{ ok: boolean }, { value: string }>('/api/auth/login', { value: 'public' }))
+      .resolves.toEqual({ ok: true })
+
+    const request = fetchMock.mock.calls[0][1] as RequestInit
+    const headers = request.headers as Headers
+    expect(headers.get('Authorization')).toBeNull()
+    expect(headers.get('Content-Type')).toBe('application/json')
+    expect(request.credentials).toBeUndefined()
+  })
+
+  it('preserves a 403 API error for permission feedback', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      mensaje: 'No tiene permisos para realizar esta operación.',
+    }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { apiGet } = await import('./client')
+
+    await expect(apiGet('/api/admin-only')).rejects.toMatchObject({
+      status: 403,
+      message: 'No tiene permisos para realizar esta operación.',
+    })
   })
 
   it('refreshes once after 401 and retries the original request', async () => {

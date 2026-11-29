@@ -337,7 +337,6 @@
 - [ ] Sacar 403/404 del layout publico.
 - [ ] Separar dashboard de administrador y de lector.
 - [ ] Agregar rutas de detalle de libro, reservas administrativas y sanciones.
-- [ ] Configurar `server.proxy` en Vite para desarrollo.
 - [ ] Definir presupuesto de bundle y verificar code splitting.
 
 ### 13.11. P1 - UX y accesibilidad
@@ -471,9 +470,9 @@
 
 #### Configuración frontend
 
-- [ ] Crear `.env.example` con `VITE_API_BASE_URL` y
+- [x] Crear `.env.example` con `VITE_API_URL` y
       `VITE_DATA_SOURCE`.
-- [ ] Normalizar `VITE_API_BASE_URL` para evitar barras duplicadas.
+- [x] Normalizar `VITE_API_URL` para evitar barras duplicadas.
 - [ ] Separar configuración de desarrollo, pruebas y producción.
 - [ ] Validar la configuración al iniciar la aplicación.
 - [ ] Mantener `mock` como modo explícito de desarrollo y no como fallback

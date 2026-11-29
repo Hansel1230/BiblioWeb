@@ -4,7 +4,7 @@ describe('users service', () => {
   beforeEach(() => {
     vi.resetModules()
     vi.restoreAllMocks()
-    vi.stubEnv('VITE_API_BASE_URL', 'https://api.test')
+    vi.stubEnv('VITE_API_URL', 'https://api.test')
     vi.stubEnv('VITE_DATA_SOURCE', 'api')
   })
 

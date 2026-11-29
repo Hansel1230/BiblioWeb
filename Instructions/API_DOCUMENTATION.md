@@ -10,23 +10,20 @@ Según `Properties/launchSettings.json`:
 
 ```text
 HTTP:  http://localhost:5003
-HTTPS: https://localhost:7214
 ```
 
 En los ejemplos se usa:
 
 ```javascript
-const API_URL = "https://localhost:7214";
+const API_URL = "http://localhost:5003";
 ```
 
-En desarrollo también están disponibles:
+En desarrollo también está disponible:
 
 ```text
-Swagger UI:  https://localhost:7214/swagger
-OpenAPI JSON: https://localhost:7214/swagger/v1/swagger.json
+Swagger UI:  http://localhost:5003/swagger
+OpenAPI JSON: http://localhost:5003/swagger/v1/swagger.json
 ```
-
-Si se usa HTTP, sustituir `https://localhost:7214` por `http://localhost:5003`.
 
 ### Autenticación
 
@@ -700,4 +697,3 @@ Respuesta:
 4. Si la respuesta es `403`, mostrar un mensaje de permisos insuficientes.
 5. Para respuestas `204`, no llamar a `response.json()`.
 6. Usar `/api/metadata` para llenar selectores de roles y estados, evitando duplicar enums en el frontend.
-

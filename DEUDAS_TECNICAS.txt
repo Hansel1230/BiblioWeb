@@ -316,7 +316,7 @@ Accion requerida:
   k) readMockValue escribe en storage como efecto secundario de una lectura.
   l) DashboardPage usa <p> para loading/error en vez de los componentes
      compartidos; el mock es estatico y no refleja el estado real.
-  m) Si VITE_API_BASE_URL termina en barra, se generan URLs con //.
+  m) Resuelto: VITE_API_URL se normaliza al iniciar el cliente HTTP.
   n) No se invalida la query de dashboard al cancelar una reserva.
 
 5.2. FALTA DE PAGINACION Y DE ESTADO EN LA URL
@@ -342,8 +342,8 @@ Accion requerida:
     autenticado.
   - No hay rutas para detalle de libro, reservas administrativas ni sanciones.
   - El bundle incluye pantallas administrativas que un invitado nunca usa.
-  - No hay vite.server.proxy para desarrollo; con cookies cross-origin habra
-    que resolver CORS y certificados HTTPS de localhost.
+  - Resuelto: el frontend usa directamente http://localhost:5003 y la API
+    permite el origen de desarrollo mediante CORS.
 
 5.5. FORMULARIOS ADMINISTRATIVOS DEBILES
   - BooksPage (250 lineas) y UsersPage (273 lineas) son monolitos.

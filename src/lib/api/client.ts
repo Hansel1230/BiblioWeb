@@ -38,7 +38,6 @@ async function requestAccessToken(): Promise<boolean> {
   const response = await fetch(`${apiBaseUrl.replace(/\/$/, '')}${endpoints.refresh}`, {
     method: 'POST',
     headers,
-    credentials: 'include',
   })
 
   if (!response.ok) return false
@@ -70,7 +69,7 @@ function createTimeoutSignal(signal: AbortSignal | null | undefined) {
 
 async function apiRequest<T>(endpoint: string, options?: RequestInit, allowRefresh = true): Promise<T> {
   if (!apiBaseUrl) {
-    throw new Error('La API no está configurada. Define VITE_API_BASE_URL.')
+    throw new Error('La API no está configurada. Define VITE_API_URL.')
   }
 
   const headers = new Headers(options?.headers)
@@ -83,7 +82,6 @@ async function apiRequest<T>(endpoint: string, options?: RequestInit, allowRefre
   let response: Response
   try {
     response = await fetch(`${apiBaseUrl.replace(/\/$/, '')}${endpoint}`, {
-      credentials: 'include',
       ...options,
       signal: timeout.signal,
       headers,
