@@ -70,6 +70,10 @@ export function getUser(id: number): Promise<User> {
     })
 }
 
+export function getUsersByIds(ids: number[]): Promise<User[]> {
+    return Promise.all([...new Set(ids)].map(getUser))
+}
+
 export function createUser(input: CreateUserInput): Promise<User> {
   if (dataSource === 'api') return apiPost<UserResponse, CreateUserInput>(endpoints.users, input).then(mapUser)
   const users = readMockValue(MOCK_KEYS.users, defaultMockUsers)

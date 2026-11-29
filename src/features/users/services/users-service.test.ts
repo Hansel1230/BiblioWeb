@@ -42,4 +42,23 @@ describe('users service', () => {
     expect(JSON.parse(String((fetchMock.mock.calls[1][1] as RequestInit).body))).toEqual({ estado: 2 })
     expect((fetchMock.mock.calls[2][1] as RequestInit).method).toBe('DELETE')
   })
+
+  it('loads unique users by ID for loans whose owners are missing from the user list', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: 1006,
+        nombreCompleto: 'Omar García',
+        correo: 'omar@example.com',
+        rol: 'Reader',
+        estado: 'Active',
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { getUsersByIds } = await import('./users-service')
+
+    await expect(getUsersByIds([1006, 1006])).resolves.toMatchObject([
+      { id: 1006, name: 'Omar García' },
+    ])
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/api/users/1006')
+  })
 })

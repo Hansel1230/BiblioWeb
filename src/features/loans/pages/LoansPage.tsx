@@ -1,8 +1,10 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { Loan } from '../../../types'
 import { getCurrentUser } from '../../../lib/auth/session'
 import { useCreateLoan, useLoans, useRenewLoan, useReturnLoan } from '../hooks/useLoans'
 import { useUsers } from '../../users/hooks/useUsers'
+import { getUsersByIds } from '../../users/services/users-service'
 import { useBooks } from '../../books/hooks/useBooks'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
@@ -10,12 +12,28 @@ import { LoadingState } from '../../../components/ui/LoadingState'
 import { SuccessMessage } from '../../../components/ui/SuccessMessage'
 import { ApiError } from '../../../lib/api/client'
 import { useBookCopies } from '../../books/hooks/useBookCopies'
+import { formatLoanDueDate } from '../utils/format-loan-due-date'
 
 export function LoansPage() {
   const currentUser = getCurrentUser()
   const isReader = currentUser?.role === 'lector'
   const { data: loans = [], isLoading, isError } = useLoans()
-  const { data: users = [] } = useUsers()
+  const usersQuery = useUsers()
+  const users = usersQuery.data ?? []
+  const missingUserIds = usersQuery.isSuccess && !isReader
+    ? [...new Set(loans
+      .map((loan) => loan.userId)
+      .filter((userId): userId is number => userId !== undefined && !users.some((user) => user.id === userId)))]
+    : []
+  const missingUsersQuery = useQuery({
+    queryKey: ['users', 'loan-borrowers', missingUserIds],
+    queryFn: () => getUsersByIds(missingUserIds),
+    enabled: missingUserIds.length > 0,
+  })
+  const borrowerNames = new Map([
+    ...users.map((user) => [user.id, user.name] as const),
+    ...(missingUsersQuery.data ?? []).map((user) => [user.id, user.name] as const),
+  ])
   const { data: books = [] } = useBooks()
   const createLoanMutation = useCreateLoan()
   const returnMutation = useReturnLoan()
@@ -29,13 +47,18 @@ export function LoansPage() {
   const [status, setStatus] = useState('')
   const [success, setSuccess] = useState('')
   const { data: copies = [], isLoading: copiesLoading } = useBookCopies(Number(bookId))
+  const getBorrowerName = (loan: Loan) => {
+    if (loan.userId !== undefined && loan.userId === currentUser?.id) return currentUser.name
+    return borrowerNames.get(loan.userId ?? -1)
+      ?? (missingUsersQuery.isLoading ? 'Cargando nombre…' : 'Nombre no disponible')
+  }
   const visibleLoans = isReader && currentUser
     ? loans.filter((loan) => loan.userId === currentUser.id || loan.userEmail.toLowerCase() === currentUser.email.toLowerCase())
     : loans
-  const filteredLoans = useMemo(() => visibleLoans.filter((loan) => {
+  const filteredLoans = visibleLoans.filter((loan) => {
     const query = search.toLowerCase()
-    return (!query || `${loan.userName} ${loan.bookTitle}`.toLowerCase().includes(query)) && (!status || loan.status === status)
-  }), [search, status, visibleLoans])
+    return (!query || `${getBorrowerName(loan)} ${loan.bookTitle}`.toLowerCase().includes(query)) && (!status || loan.status === status)
+  })
 
   const handleCreateLoan = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -120,9 +143,9 @@ export function LoansPage() {
                 <tr><td colSpan={5}><EmptyState message={isReader ? 'No tienes préstamos asignados.' : 'No hay préstamos registrados.'} /></td></tr>
               ) : filteredLoans.map((loan: Loan) => (
                 <tr key={loan.id}>
-                  <td>{users.find((user) => user.id === loan.userId)?.name ?? loan.userName}</td>
+                  <td>{getBorrowerName(loan)}</td>
                   <td>{loan.bookTitle}</td>
-                  <td>{loan.dueDate}</td>
+                  <td>{formatLoanDueDate(loan.dueDate)}</td>
                   <td>
                     <span className={loan.status === 'Activo' ? 'status ok' : loan.status === 'Vencido' ? 'status warning' : 'status info'}>
                       {loan.status}
