@@ -73,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const currentUser = await loginUser({ email, password })
       saveCurrentUser(currentUser)
       setUser(currentUser)
+      return currentUser
     },
     async register(input) {
       queryClient.clear()

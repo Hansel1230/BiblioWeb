@@ -1,11 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createLoan, getLoans, renewLoan, returnLoan } from '../services/loans-service'
+import { createLoan, getLoans, getUserLoans, renewLoan, returnLoan } from '../services/loans-service'
 import type { CreateLoanInput } from '../../../types'
 
 export function useLoans() {
   return useQuery({
     queryKey: ['loans'],
     queryFn: getLoans,
+  })
+}
+
+export function useUserLoans(userId: number | undefined) {
+  return useQuery({
+    queryKey: ['loans', 'user', userId],
+    queryFn: () => {
+      if (userId === undefined) throw new Error('No se pudo identificar al usuario.')
+      return getUserLoans(userId)
+    },
+    enabled: userId !== undefined,
   })
 }
 

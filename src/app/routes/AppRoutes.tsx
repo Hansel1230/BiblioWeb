@@ -47,6 +47,11 @@ function RoleGate({ allowedRoles, children }: RouteGuardProps) {
   return children
 }
 
+function HomeRedirect() {
+  const { user: currentUser } = useAuth()
+  return <Navigate to={currentUser?.role === 'lector' ? '/dashboard' : '/catalog'} replace />
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -59,7 +64,7 @@ export function AppRoutes() {
       </Route>
 
       <Route element={<MainLayout />}>
-        <Route path="/" element={<Navigate to="/catalog" replace />} />
+        <Route path="/" element={<HomeRedirect />} />
         <Route path="/dashboard" element={<RequireRole allowedRoles={['admin', 'lector']}><DashboardPage /></RequireRole>} />
         <Route path="/books" element={<RequireRole allowedRoles={['admin']}><BooksPage /></RequireRole>} />
         <Route path="/books/:bookId/copies" element={<RequireRole allowedRoles={['admin']}><BookCopiesPage /></RequireRole>} />

@@ -45,6 +45,13 @@ export function getLoans(): Promise<Loan[]> {
   return dataSource === 'mock' ? Promise.resolve(readMockLoans()) : apiGet<LoanResponse[]>(endpoints.loans).then((loans) => loans.map(mapLoan))
 }
 
+export function getUserLoans(userId: number): Promise<Loan[]> {
+  if (dataSource === 'mock') {
+    return Promise.resolve(readMockLoans().filter((loan) => loan.userId === userId))
+  }
+  return apiGet<LoanResponse[]>(`${endpoints.users}/${userId}/loans`).then((loans) => loans.map(mapLoan))
+}
+
 export function createLoan(input: CreateLoanInput): Promise<Loan> {
   if (dataSource === 'api') {
     return apiPost<LoanResponse, CreateLoanInput>(endpoints.loans, input).then(mapLoan)

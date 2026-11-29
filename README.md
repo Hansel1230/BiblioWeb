@@ -208,10 +208,10 @@ Rutas principales:
 | `/catalog` | Público |
 | `/register` | Público |
 | `/login` | Público |
-| `/dashboard` | Administrador o lector |
-| `/books` | Administrador o lector |
-| `/loans` | Administrador o lector |
-| `/users` | Administrador |
+| `/dashboard` | Administrador o bibliotecario (resumen general); lector (panel personal) |
+| `/books` | Administrador o bibliotecario |
+| `/loans` | Administrador, bibliotecario o lector |
+| `/users` | Administrador o bibliotecario |
 
 Contrato esperado para el registro:
 

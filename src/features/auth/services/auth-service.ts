@@ -29,7 +29,8 @@ function getMockUsers(): User[] {
 }
 
 function mapRole(role: UserResponse['rol']): SessionUser['role'] {
-  return normalizeRole(role) === 'Administrator' ? 'admin' : 'lector'
+  const normalizedRole = normalizeRole(role)
+  return normalizedRole === 'Administrator' || normalizedRole === 'Librarian' ? 'admin' : 'lector'
 }
 
 function mapUser(response: UserResponse): AuthenticatedUser {
@@ -98,7 +99,7 @@ export function registerUser(input: RegisterInput): Promise<AuthenticatedUser> {
         nombreCompleto: input.name,
         correo: input.email,
         contrasena: input.password,
-        rol: 'Student',
+        rol: 3,
       },
     ).then((response) => authenticate(parseTokenResponse(response)))
   }

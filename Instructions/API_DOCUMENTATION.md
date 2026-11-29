@@ -124,9 +124,12 @@ Request:
   "nombreCompleto": "Ana Pérez",
   "correo": "ana@example.com",
   "contrasena": "ClaveSegura123!",
-  "rol": "Student"
+  "rol": 3
 }
 ```
+
+En el registro público, `rol` debe enviarse como el código numérico `3`
+(lector/estudiante).
 
 Respuesta `201`:
 

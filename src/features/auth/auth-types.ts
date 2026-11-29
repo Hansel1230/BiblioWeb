@@ -29,7 +29,7 @@ export type RegisterRequest = {
   nombreCompleto: string
   correo: string
   contrasena: string
-  rol: 'Student'
+  rol: 3
 }
 
 export type TokenResponse = z.infer<typeof tokenResponseSchema>

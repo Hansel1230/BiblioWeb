@@ -44,4 +44,25 @@ describe('loans service API contract', () => {
     expect((fetchMock.mock.calls[0][1] as RequestInit).body).toBeUndefined()
     expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe('PATCH')
   })
+
+  it('loads loans for a specific user', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify([{
+      id: 20,
+      idUsuario: 4,
+      idEjemplar: 10,
+      tituloLibro: 'Clean Code',
+      fechaPrestamo: '2026-11-09T15:00:00Z',
+      fechaVencimiento: '2026-11-15T15:00:00Z',
+      estado: 'Active',
+      renovaciones: 0,
+    }]), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { getUserLoans } = await import('./loans-service')
+
+    const loans = await getUserLoans(4)
+
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/api/users/4/loans')
+    expect(loans).toHaveLength(1)
+    expect(loans[0]).toMatchObject({ userId: 4, bookTitle: 'Clean Code', status: 'Activo' })
+  })
 })

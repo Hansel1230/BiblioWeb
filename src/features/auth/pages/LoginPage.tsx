@@ -26,10 +26,13 @@ export function LoginPage() {
 
   const onSubmit = async (data: LoginFormValues) => {
     try {
-      await login(data.email.toLowerCase(), data.password)
+      const currentUser = await login(data.email.toLowerCase(), data.password)
       const state = location.state as { from?: string } | null
       const fromQuery = new URLSearchParams(location.search).get('from')
-      navigate(state?.from ?? fromQuery ?? '/dashboard', { replace: true })
+      const destination = currentUser.role === 'lector'
+        ? '/dashboard'
+        : state?.from ?? fromQuery ?? '/dashboard'
+      navigate(destination, { replace: true })
     } catch (error) {
       console.error('Error al iniciar sesión:', error)
       const message = error instanceof ApiError
