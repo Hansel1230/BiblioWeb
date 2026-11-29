@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useLocation } from 'react-router-dom'
 import type { Loan } from '../../../types'
 import { getCurrentUser } from '../../../lib/auth/session'
 import { useCreateLoan, useLoans, useRenewLoan, useReturnLoan } from '../hooks/useLoans'
@@ -14,7 +15,38 @@ import { ApiError } from '../../../lib/api/client'
 import { useBookCopies } from '../../books/hooks/useBookCopies'
 import { formatLoanDueDate } from '../utils/format-loan-due-date'
 
+type LoanFormPrefill = {
+  userId: number
+  bookId: number
+  copyId?: number
+  copyCode?: string
+}
+
+function getLoanFormPrefill(state: unknown): LoanFormPrefill | undefined {
+  if (typeof state !== 'object' || state === null || !('newLoan' in state)) return undefined
+  const { newLoan } = state
+  if (
+    typeof newLoan !== 'object'
+    || newLoan === null
+    || !('userId' in newLoan)
+    || !('bookId' in newLoan)
+  ) return undefined
+  if (
+    typeof newLoan.userId !== 'number'
+    || typeof newLoan.bookId !== 'number'
+  ) return undefined
+
+  return {
+    userId: newLoan.userId,
+    bookId: newLoan.bookId,
+    copyId: 'copyId' in newLoan && typeof newLoan.copyId === 'number' ? newLoan.copyId : undefined,
+    copyCode: 'copyCode' in newLoan && typeof newLoan.copyCode === 'string' ? newLoan.copyCode : undefined,
+  }
+}
+
 export function LoansPage() {
+  const location = useLocation()
+  const initialPrefill = getLoanFormPrefill(location.state)
   const currentUser = getCurrentUser()
   const isReader = currentUser?.role === 'lector'
   const { data: loans = [], isLoading, isError } = useLoans()
@@ -38,15 +70,22 @@ export function LoansPage() {
   const createLoanMutation = useCreateLoan()
   const returnMutation = useReturnLoan()
   const renewMutation = useRenewLoan()
-  const [showForm, setShowForm] = useState(false)
-  const [userId, setUserId] = useState('')
-  const [bookId, setBookId] = useState('')
-  const [copyId, setCopyId] = useState('')
+  const [reservationPrefill, setReservationPrefill] = useState(initialPrefill)
+  const [showForm, setShowForm] = useState(Boolean(initialPrefill))
+  const [userId, setUserId] = useState(initialPrefill ? String(initialPrefill.userId) : '')
+  const [bookId, setBookId] = useState(initialPrefill ? String(initialPrefill.bookId) : '')
+  const [copyId, setCopyId] = useState(initialPrefill?.copyId ? String(initialPrefill.copyId) : '')
   const [dueDate, setDueDate] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [success, setSuccess] = useState('')
   const { data: copies = [], isLoading: copiesLoading } = useBookCopies(Number(bookId))
+  const prefilledCopy = reservationPrefill?.bookId === Number(bookId)
+    ? copies.find((copy) =>
+      copy.id === reservationPrefill.copyId || copy.inventoryCode === reservationPrefill.copyCode,
+    )
+    : undefined
+  const selectedCopyId = copyId || (prefilledCopy ? String(prefilledCopy.id) : '')
   const getBorrowerName = (loan: Loan) => {
     if (loan.userId !== undefined && loan.userId === currentUser?.id) return currentUser.name
     return borrowerNames.get(loan.userId ?? -1)
@@ -68,14 +107,16 @@ export function LoansPage() {
       setSuccess('La fecha límite debe ser una fecha futura.')
       return
     }
+    createLoanMutation.reset()
     createLoanMutation.mutate(
-      { idUsuario: Number(userId), idEjemplar: Number(copyId), fechaVencimiento: dueDateUtc.toISOString() },
+      { idUsuario: Number(userId), idEjemplar: Number(selectedCopyId), fechaVencimiento: dueDateUtc.toISOString() },
       {
         onSuccess: () => {
           setUserId('')
           setBookId('')
           setCopyId('')
           setDueDate('')
+          setReservationPrefill(undefined)
           setShowForm(false)
           setSuccess('Préstamo registrado correctamente.')
         },
@@ -111,9 +152,9 @@ export function LoansPage() {
       {showForm && !isReader && (
         <form className="form-panel" onSubmit={handleCreateLoan}>
           <h2>Registrar préstamo</h2>
-          <label className="field"><span>Usuario</span><select value={userId} onChange={(event) => setUserId(event.target.value)} required><option value="">Selecciona un usuario</option>{users.filter((user) => user.active).map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
-          <label className="field"><span>Libro</span><select value={bookId} onChange={(event) => { setBookId(event.target.value); setCopyId('') }} required><option value="">Selecciona un libro</option>{books.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}</select></label>
-          <label className="field"><span>Ejemplar disponible</span><select value={copyId} onChange={(event) => setCopyId(event.target.value)} required disabled={!bookId || copiesLoading}><option value="">{copiesLoading ? 'Cargando ejemplares…' : 'Selecciona un ejemplar'}</option>{copies.filter((copy) => copy.status === 'available').map((copy) => <option key={copy.id} value={copy.id}>{copy.inventoryCode}</option>)}</select></label>
+          <label className="field"><span>Usuario</span><select value={userId} onChange={(event) => setUserId(event.target.value)} required><option value="">Selecciona un usuario</option>{users.filter((user) => user.active || user.id === Number(userId)).map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
+          <label className="field"><span>Libro</span><select value={bookId} onChange={(event) => { setBookId(event.target.value); setCopyId(''); if (Number(event.target.value) !== reservationPrefill?.bookId) setReservationPrefill(undefined) }} required><option value="">Selecciona un libro</option>{books.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}</select></label>
+          <label className="field"><span>Ejemplar</span><select value={selectedCopyId} onChange={(event) => { setCopyId(event.target.value); if (Number(event.target.value) !== prefilledCopy?.id) setReservationPrefill(undefined) }} required disabled={!bookId || copiesLoading}><option value="">{copiesLoading ? 'Cargando ejemplares…' : 'Selecciona un ejemplar'}</option>{copies.filter((copy) => copy.status === 'available' || copy.id === prefilledCopy?.id).map((copy) => <option key={copy.id} value={copy.id}>{copy.inventoryCode}</option>)}</select></label>
           <label className="field">
             <span>Fecha límite</span>
             <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />

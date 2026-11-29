@@ -1,32 +1,77 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { cancelReservation, createReservation, getReservations } from '../services/reservations-service'
-import type { CreateReservationInput } from '../../../types'
+import {
+  approveReservation,
+  cancelReservation,
+  completeReservation,
+  createReservation,
+  getReservations,
+  rejectReservation,
+} from '../services/reservations-service'
+import type { CreateReservationInput, Reservation } from '../../../types'
+import { getCurrentUser } from '../../../lib/auth/session'
+
+function reservationsQueryKey() {
+  const user = getCurrentUser()
+  return ['reservations', user?.id, user?.role] as const
+}
+
+async function invalidateReservationData(queryClient: ReturnType<typeof useQueryClient>) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['reservations'] }),
+    queryClient.invalidateQueries({ queryKey: ['loans'] }),
+    queryClient.invalidateQueries({ queryKey: ['books'] }),
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+  ])
+}
 
 export function useCreateReservation() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (input: CreateReservationInput) => createReservation(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['books'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      void queryClient.invalidateQueries({ queryKey: ['reservations'] })
-    },
+    onSuccess: () => invalidateReservationData(queryClient),
   })
 }
 
 export function useReservations(enabled = true) {
-  return useQuery({ queryKey: ['reservations'], queryFn: getReservations, enabled })
+  return useQuery({ queryKey: reservationsQueryKey(), queryFn: getReservations, enabled, staleTime: 0 })
 }
 
 export function useCancelReservation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: cancelReservation,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['reservations'] })
-      void queryClient.invalidateQueries({ queryKey: ['books'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    onSettled: () => invalidateReservationData(queryClient),
+  })
+}
+
+export function useApproveReservation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: approveReservation,
+    onSuccess: (reservation) => {
+      if (reservation) {
+        queryClient.setQueryData<Reservation[]>(reservationsQueryKey(), (reservations) =>
+          reservations?.map((item) => item.id === reservation.id ? reservation : item),
+        )
+      }
     },
+    onSettled: () => invalidateReservationData(queryClient),
+  })
+}
+
+export function useRejectReservation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: rejectReservation,
+    onSettled: () => invalidateReservationData(queryClient),
+  })
+}
+
+export function useCompleteReservation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: completeReservation,
+    onSettled: () => invalidateReservationData(queryClient),
   })
 }

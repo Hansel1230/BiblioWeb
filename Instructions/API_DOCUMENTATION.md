@@ -131,7 +131,7 @@ Request:
 En el registro público, `rol` debe enviarse como el código numérico `3`
 (lector/estudiante).
 
-Respuesta `201`:
+Respuesta `200`:
 
 ```json
 {
@@ -519,11 +519,17 @@ Requiere autenticación. No requiere body. Respuesta `204`.
 
 ### `PATCH /api/reservations/{id}/complete`
 
-Requiere `Administrator` o `Librarian`. No requiere body. Respuesta `204`.
+Requiere `Administrator` o `Librarian`. No requiere body. Respuesta `204`. El frontend la invoca antes de navegar a la creación del préstamo para liberar el ejemplar reservado; solo continúa si la API confirma la operación.
 
 ### `GET /api/users/{userId}/reservations`
 
 Requiere autenticación. Lista las reservas del usuario.
+
+El frontend usa esta ruta para el lector autenticado y `GET /api/reservations` para bibliotecarios y administradores. La respuesta incluye `id`, `idUsuario`, `nombreUsuario`, `idLibro`, `tituloLibro`, `idEjemplar`, `codigoInventario`, `estado`, `fechaCreacion`, `fechaAprobacion` y `fechaExpiracionRetiro` cuando estén disponibles.
+
+Los valores numéricos de `estado` corresponden al enum `ReservationStatus`: `0` Pendiente, `1` Aprobada, `2` Rechazada, `3` Cancelada, `4` Recogida y `5` Vencida. `POST` recibe únicamente `idUsuario` e `idLibro`; no se envían fechas. Las acciones `reject`, `cancel` y `complete` pueden devolver un cuerpo vacío, por lo que el frontend admite respuestas exitosas `200` sin contenido y `204`.
+
+Para registrar la entrega física, el personal usa **Nuevo préstamo** en una reserva aprobada. El frontend primero completa la reserva mediante `PATCH /api/reservations/{id}/complete` para liberar el ejemplar reservado. Si la operación tiene éxito, navega a `/loans` y precarga el usuario (`idUsuario`), el libro (`idLibro`) y el ejemplar asignado (`idEjemplar`/`codigoInventario`). El bibliotecario selecciona la fecha límite y el préstamo se crea mediante `POST /api/loans` con el contrato normal: `idUsuario`, `idEjemplar` numérico y `fechaVencimiento`.
 
 ## 9. Usuarios
 

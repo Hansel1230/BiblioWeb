@@ -70,7 +70,7 @@ export function AppRoutes() {
         <Route path="/books/:bookId/copies" element={<RequireRole allowedRoles={['admin']}><BookCopiesPage /></RequireRole>} />
         <Route path="/users" element={<RequireRole allowedRoles={['admin']}><UsersPage /></RequireRole>} />
         <Route path="/loans" element={<RequireRole allowedRoles={['admin', 'lector']}><LoansPage /></RequireRole>} />
-        <Route path="/reservations" element={<RequireRole allowedRoles={['lector']}><ReservationsPage /></RequireRole>} />
+        <Route path="/reservations" element={<RequireRole allowedRoles={['admin', 'lector']}><ReservationsPage /></RequireRole>} />
       </Route>
     </Routes>
   )

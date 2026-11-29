@@ -33,14 +33,14 @@ export function MainLayout() {
           {navigation
             .filter((item) => (item.to !== '/users' || isAdmin)
               && (item.to !== '/books' || isAdmin)
-              && (item.to !== '/reservations' || currentUser?.role === 'lector'))
+              && (item.to !== '/reservations' || currentUser?.role === 'lector' || isAdmin))
             .map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
               >
-                {item.label}
+                {item.to === '/reservations' && isAdmin ? 'Reservas' : item.label}
               </NavLink>
             ))}
         </nav>

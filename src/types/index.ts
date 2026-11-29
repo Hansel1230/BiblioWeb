@@ -137,10 +137,14 @@ export type CreateLoanInput = {
 export type Reservation = {
   id: number
   userId: number
+  userName?: string
   bookId: number
   bookTitle?: string
+  copyId?: number
+  copyCode?: string
   status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired' | 'pickedUp'
   createdAt: string
+  approvedAt?: string
   expiresAt?: string
 }
 

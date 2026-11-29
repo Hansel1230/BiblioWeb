@@ -28,6 +28,9 @@ export function useCreateLoan() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['loans'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['reservations'] })
+      void queryClient.invalidateQueries({ queryKey: ['books'] })
+      void queryClient.invalidateQueries({ queryKey: ['book-copies'] })
     },
   })
 }

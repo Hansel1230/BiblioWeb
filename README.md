@@ -257,7 +257,10 @@ La rama `feat/frontend-todo-improvements` incluye además:
 
 - Catálogo con búsqueda por título, autor, categoría e ISBN.
 - Filtro de disponibilidad y estado vacío para resultados sin coincidencias.
-- Pantalla `/reservations` para consultar y cancelar reservas.
+- Pantalla `/reservations` con reservas propias y cancelación para lectores, y
+  cola de revisión y aprobación/rechazo para bibliotecarios y administradores.
+- Inicio de un nuevo préstamo desde una reserva aprobada, con usuario, libro y
+  ejemplar precargados y fecha límite elegida por el bibliotecario.
 - Layout público separado del área administrativa.
 - Préstamos con selectores, búsqueda, filtros, devolución y renovación en modo
   mock.

@@ -139,7 +139,9 @@ async function apiRequest<T>(endpoint: string, options?: RequestInit, allowRefre
     return undefined as T
   }
 
-  return response.json() as Promise<T>
+  const responseBody = await response.text()
+  if (!responseBody.trim()) return undefined as T
+  return JSON.parse(responseBody) as T
 }
 
 export function apiGet<T>(endpoint: string): Promise<T> {

@@ -21,7 +21,10 @@ export function getReservations(): Promise<Reservation[]> {
     return apiGet<ReservationResponse[]>(endpoint).then((reservations) => reservations.map(mapReservation))
   }
   const userId = currentMockUserId()
-  return Promise.resolve(readMockValue<Reservation[]>(MOCK_KEYS.reservations, []).filter((item) => item.userId === userId))
+  const reservations = readMockValue<Reservation[]>(MOCK_KEYS.reservations, [])
+  return Promise.resolve(getCurrentUser()?.role === 'admin'
+    ? reservations
+    : reservations.filter((item) => item.userId === userId))
 }
 
 export function createReservation(input: CreateReservationInput): Promise<Reservation> {
@@ -50,6 +53,37 @@ export function cancelReservation(id: number): Promise<void> {
   return Promise.resolve()
 }
 
+export function approveReservation(id: number): Promise<Reservation | undefined> {
+  if (dataSource === 'api') {
+    return apiPatchWithoutBody<ReservationResponse | undefined>(`${endpoints.reservations}/${id}/approve`)
+      .then((reservation) => reservation ? mapReservation(reservation) : undefined)
+  }
+  return updateMockReservation(id, 'approved')
+}
+
+export function rejectReservation(id: number): Promise<void> {
+  if (dataSource === 'api') return apiPatchWithoutBody<void>(`${endpoints.reservations}/${id}/reject`)
+  return updateMockReservation(id, 'rejected').then(() => undefined)
+}
+
+export function completeReservation(id: number): Promise<void> {
+  if (dataSource === 'api') return apiPatchWithoutBody<void>(`${endpoints.reservations}/${id}/complete`)
+  return updateMockReservation(id, 'pickedUp').then(() => undefined)
+}
+
+function updateMockReservation(id: number, status: Reservation['status']): Promise<Reservation> {
+  const reservations = readMockValue<Reservation[]>(MOCK_KEYS.reservations, [])
+  const reservation = reservations.find((item) => item.id === id)
+  if (!reservation) {
+    return Promise.reject(new Error('La reserva no existe.'))
+  }
+  const updatedReservation = { ...reservation, status }
+  writeMockValue(MOCK_KEYS.reservations, reservations.map((reservation) =>
+    reservation.id === id ? { ...reservation, status } : reservation,
+  ))
+  return Promise.resolve(updatedReservation)
+}
+
 type ReservationResponse = {
   id: number
   idUsuario: number
@@ -60,11 +94,12 @@ type ReservationResponse = {
   codigoInventario?: string | null
   estado: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled' | 'PickedUp' | 'Expired' | number
   fechaCreacion: string
+  fechaAprobacion?: string | null
   fechaExpiracionRetiro?: string | null
 }
 
 function mapReservation(reservation: ReservationResponse): Reservation {
-  const statusMap: Record<Exclude<ReservationResponse['estado'], number>, Reservation['status']> = {
+  const statusMap: Record<string, Reservation['status']> = {
     Pending: 'pending',
     Approved: 'approved',
     Rejected: 'rejected',
@@ -73,17 +108,22 @@ function mapReservation(reservation: ReservationResponse): Reservation {
     Expired: 'expired',
   }
   const numericStatuses: Reservation['status'][] = ['pending', 'approved', 'rejected', 'cancelled', 'pickedUp', 'expired']
-  const status: Reservation['status'] = typeof reservation.estado === 'number'
-    ? numericStatuses[reservation.estado] ?? 'pending'
+  const status = typeof reservation.estado === 'number'
+    ? numericStatuses[reservation.estado]
     : statusMap[reservation.estado]
+  if (!status) throw new Error(`Estado de reserva no reconocido: ${reservation.estado}`)
 
   return {
     id: reservation.id,
     userId: reservation.idUsuario,
+    userName: reservation.nombreUsuario ?? undefined,
     bookId: reservation.idLibro,
     bookTitle: reservation.tituloLibro ?? undefined,
+    copyId: reservation.idEjemplar ?? undefined,
+    copyCode: reservation.codigoInventario ?? undefined,
     status,
     createdAt: reservation.fechaCreacion,
+    approvedAt: reservation.fechaAprobacion ?? undefined,
     expiresAt: reservation.fechaExpiracionRetiro ?? undefined,
   }
 }

@@ -1,7 +1,7 @@
 import { apiGet, apiPost, apiPatchWithoutBody } from '../../../lib/api/client'
 import { dataSource } from '../../../lib/api/config'
 import { endpoints } from '../../../lib/api/endpoints'
-import type { BookCopy, CreateLoanInput, Loan, User } from '../../../types'
+import type { BookCopy, CreateLoanInput, Loan, Reservation, User } from '../../../types'
 import { MOCK_KEYS, defaultMockBooks, defaultMockLoans, defaultMockUsers } from '../../../mocks/data'
 import { readMockValue, writeMockValue } from '../../../mocks/storage'
 
@@ -61,10 +61,21 @@ export function createLoan(input: CreateLoanInput): Promise<Loan> {
   const books = readMockValue(MOCK_KEYS.books, defaultMockBooks)
   const copies = readMockValue<BookCopy[]>(MOCK_KEYS.copies, [])
   const users = readMockValue<User[]>(MOCK_KEYS.users, defaultMockUsers)
-  const copy = copies.find((item) => item.id === input.idEjemplar && item.status === 'available')
+  const reservations = readMockValue<Reservation[]>(MOCK_KEYS.reservations, [])
+  const copy = copies.find((item) => item.id === input.idEjemplar)
   const book = books.find((item) => item.id === copy?.bookId)
   const user = users.find((item) => item.id === input.idUsuario)
-  if (!book?.available || !user) return Promise.reject(new Error('El libro no está disponible o el usuario no existe.'))
+  const approvedReservation = reservations.find((reservation) =>
+    reservation.userId === input.idUsuario
+    && reservation.bookId === copy?.bookId
+    && reservation.status === 'approved'
+    && (reservation.copyId === copy?.id || reservation.copyCode === copy?.inventoryCode),
+  )
+  const isAvailableForLoan = copy?.status === 'available'
+    || (copy?.status === 'reserved' && approvedReservation !== undefined)
+  if (!book || (!book.available && !approvedReservation) || !user || !isAvailableForLoan) {
+    return Promise.reject(new Error('El libro no está disponible o el usuario no existe.'))
+  }
   const newLoan: Loan = {
     id: Math.max(0, ...loans.map((loan) => loan.id)) + 1,
     userId: input.idUsuario,

@@ -65,4 +65,47 @@ describe('loans service API contract', () => {
     expect(loans).toHaveLength(1)
     expect(loans[0]).toMatchObject({ userId: 4, bookTitle: 'Clean Code', status: 'Activo' })
   })
+
+  it('creates a loan from an approved reservation and then completes the reservation in mock mode', async () => {
+    vi.resetModules()
+    vi.stubEnv('VITE_DATA_SOURCE', 'mock')
+    window.localStorage.clear()
+    const { MOCK_KEYS } = await import('../../../mocks/data')
+    const { writeMockValue } = await import('../../../mocks/storage')
+    writeMockValue(MOCK_KEYS.users, [{
+      id: 7, name: 'María', email: 'maria@example.com', role: 'lector', active: true,
+    }])
+    writeMockValue(MOCK_KEYS.books, [{
+      id: 12, title: 'Libro reservado', author: 'Autora', category: 'Novela', available: false,
+    }])
+    writeMockValue(MOCK_KEYS.copies, [{
+      id: 23, bookId: 12, inventoryCode: 'INV-23', status: 'reserved',
+    }])
+    writeMockValue(MOCK_KEYS.loans, [])
+    writeMockValue(MOCK_KEYS.reservations, [{
+      id: 31,
+      userId: 7,
+      bookId: 12,
+      copyId: 23,
+      copyCode: 'INV-23',
+      status: 'approved',
+      createdAt: '2026-11-29T12:00:00Z',
+    }])
+    const { createLoan } = await import('./loans-service')
+    const { completeReservation } = await import('../../reservations/services/reservations-service')
+
+    await expect(createLoan({
+      idUsuario: 7,
+      idEjemplar: 23,
+      fechaVencimiento: '2026-12-10T23:59:59.000Z',
+    })).resolves.toMatchObject({ userId: 7, bookTitle: 'Libro reservado' })
+    await completeReservation(31)
+
+    expect(JSON.parse(window.localStorage.getItem(MOCK_KEYS.copies) ?? '[]')).toMatchObject([
+      { id: 23, status: 'loaned' },
+    ])
+    expect(JSON.parse(window.localStorage.getItem(MOCK_KEYS.reservations) ?? '[]')).toMatchObject([
+      { id: 31, status: 'pickedUp' },
+    ])
+  })
 })

@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { useCreateReservation, useReservations } from '../../reservations/hooks/useReservations'
 import { getCurrentUser } from '../../../lib/auth/session'
 import { useBooks } from '../hooks/useBooks'
@@ -5,6 +6,7 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { SuccessMessage } from '../../../components/ui/SuccessMessage'
+import { ApiError } from '../../../lib/api/client'
 
 export function CatalogPage() {
   const currentUser = getCurrentUser()
@@ -14,8 +16,7 @@ export function CatalogPage() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [availability, setAvailability] = useState('')
-  const [reservedBookIds, setReservedBookIds] = useState<number[]>([])
-  const persistedReservedBookIds = reservationsQuery.data?.filter((item) => ['pending', 'approved'].includes(item.status)).map((item) => item.bookId) ?? reservedBookIds
+  const persistedReservedBookIds = reservationsQuery.data?.filter((item) => ['pending', 'approved'].includes(item.status)).map((item) => item.bookId) ?? []
   const categories = [...new Set(books.map((book) => book.category))]
   const filteredBooks = useMemo(() => books.filter((book) => {
     const query = search.trim().toLowerCase()
@@ -32,6 +33,11 @@ export function CatalogPage() {
           <p>Consulta el catálogo sin iniciar sesión.</p>
         </div>
       </div>
+
+      {reservationMutation.isError && <ErrorState message={reservationMutation.error instanceof ApiError
+        ? [reservationMutation.error.message, ...(reservationMutation.error.details ?? [])].join(' ')
+        : reservationMutation.error instanceof Error ? reservationMutation.error.message : 'No se pudo crear la reserva.'} />}
+      {reservationMutation.isSuccess && <SuccessMessage message="Reserva enviada correctamente y registrada como pendiente." />}
 
       {isLoading && <LoadingState message="Cargando catálogo…" />}
       {isError && <ErrorState message="No se pudo cargar el catálogo." />}
@@ -84,9 +90,7 @@ export function CatalogPage() {
                         disabled={!book.available || reservationMutation.isPending}
                         onClick={() => {
                           if (window.confirm(`¿Deseas reservar "${book.title}"?`)) {
-                            if (currentUser?.id) {
-                              reservationMutation.mutate({ idUsuario: currentUser.id, idLibro: book.id }, { onSuccess: () => setReservedBookIds((ids) => [...ids, book.id]) })
-                            }
+                            if (currentUser?.id) reservationMutation.mutate({ idUsuario: currentUser.id, idLibro: book.id })
                           }
                         }}
                       >
@@ -98,11 +102,8 @@ export function CatalogPage() {
               ))}
             </tbody>
           </table>
-          {reservationMutation.isError && <ErrorState message="No se pudo crear la reserva. Intenta nuevamente." />}
-          {reservationMutation.isSuccess && <SuccessMessage message="Reserva enviada correctamente." />}
         </div>
       )}
     </section>
   )
 }
-import { useMemo, useState } from 'react'

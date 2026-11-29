@@ -26,6 +26,13 @@ describe('api client', () => {
     expect(headers.get('Accept')).toBe('application/json')
   })
 
+  it('accepts a successful 200 response with no body', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })))
+    const { apiPatchWithoutBody } = await import('./client')
+
+    await expect(apiPatchWithoutBody<void>('/api/reservations/30/reject')).resolves.toBeUndefined()
+  })
+
   it('does not send authorization when no token is stored', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), {
       status: 200,
