@@ -24,6 +24,7 @@ export function useCreateBook() {
     mutationFn: createBook,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['books'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
@@ -34,6 +35,7 @@ export function useUpdateBook() {
     mutationFn: ({ id, input }: { id: number; input: UpdateBookInput }) => updateBook(id, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['books'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
@@ -44,6 +46,7 @@ export function useDeleteBook() {
     mutationFn: deleteBook,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['books'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }

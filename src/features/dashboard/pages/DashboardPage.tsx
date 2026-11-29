@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
@@ -5,7 +6,42 @@ import { LoadingState } from '../../../components/ui/LoadingState'
 import { useAuth } from '../../auth/use-auth'
 import { useBooks } from '../../books/hooks/useBooks'
 import { useUserLoans } from '../../loans/hooks/useLoans'
-import { useDashboard } from '../hooks/useDashboard'
+import {
+  useDashboard,
+  useDashboardAlerts,
+  useDashboardBooksAvailability,
+  useDashboardLoansByStatus,
+  useDashboardRecentActivity,
+} from '../hooks/useDashboard'
+
+type DashboardPanelProps = {
+  title: string
+  isLoading: boolean
+  isError: boolean
+  isEmpty: boolean
+  emptyMessage: string
+  children: ReactNode
+}
+
+function DashboardPanel({ title, isLoading, isError, isEmpty, emptyMessage, children }: DashboardPanelProps) {
+  return (
+    <article className="panel">
+      <h2>{title}</h2>
+      {isLoading && <LoadingState message={`Cargando ${title.toLowerCase()}…`} />}
+      {isError && <ErrorState message={`No se pudo cargar ${title.toLowerCase()}.`} />}
+      {!isLoading && !isError && isEmpty && <EmptyState message={emptyMessage} />}
+      {!isLoading && !isError && !isEmpty && children}
+    </article>
+  )
+}
+
+function formatActivityDate(value?: string) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString('es-DO', { dateStyle: 'medium', timeStyle: 'short' })
+}
 
 export function DashboardPage() {
   const { user } = useAuth()
@@ -74,7 +110,19 @@ function ReaderDashboard() {
 }
 
 function AdminDashboard() {
-  const { data, isLoading, isError } = useDashboard()
+  const summaryQuery = useDashboard()
+  const activityQuery = useDashboardRecentActivity()
+  const alertsQuery = useDashboardAlerts()
+  const availabilityQuery = useDashboardBooksAvailability()
+  const loanStatusesQuery = useDashboardLoansByStatus()
+  const { data } = summaryQuery
+  const activities = activityQuery.data ?? []
+  const availability = availabilityQuery.data ?? []
+  const loanStatuses = loanStatusesQuery.data ?? []
+  const alerts = alertsQuery.data
+  const hasAlerts = alerts
+    ? alerts.overdueLoans > 0 || alerts.pendingReservations > 0 || alerts.pendingFines > 0
+    : false
 
   return (
     <section className="page-shell">
@@ -85,44 +133,98 @@ function AdminDashboard() {
         </div>
       </div>
 
-      {isLoading && <p>Cargando indicadores…</p>}
-      {isError && <p className="error-text">No se pudo cargar el dashboard.</p>}
+      {summaryQuery.isLoading && <LoadingState message="Cargando indicadores…" />}
+      {summaryQuery.isError && <ErrorState message="No se pudo cargar el resumen del dashboard." />}
 
       {data && (
-        <>
-          <div className="stats-grid">
-            {data.stats.map((stat) => (
-              <article key={stat.label} className="stat-card">
-                <p>{stat.label}</p>
-                <strong>{stat.value}</strong>
-                {stat.change && <span className={stat.positive ? 'trend positive' : 'trend negative'}>
-                  {stat.change}
-                </span>}
-              </article>
-            ))}
-          </div>
-
-          <div className="content-grid">
-            <article className="panel">
-              <h2>Actividad reciente</h2>
-              <ul className="list">
-                {data.recentActivity.map((activity) => (
-                  <li key={activity.id}><span>{activity.subject}</span><span>{activity.description}</span></li>
-                ))}
-              </ul>
+        <div className="stats-grid">
+          {data.stats.map((stat) => (
+            <article key={stat.label} className="stat-card">
+              <p>{stat.label}</p>
+              <strong>{stat.value}</strong>
+              {stat.change && <span className={stat.positive ? 'trend positive' : 'trend negative'}>
+                {stat.change}
+              </span>}
             </article>
-
-            <article className="panel">
-              <h2>Alertas</h2>
-              <ul className="list">
-                {data.alerts.map((alert) => (
-                  <li key={alert.id}><span>{alert.label}</span><span>{alert.detail}</span></li>
-                ))}
-              </ul>
-            </article>
-          </div>
-        </>
+          ))}
+        </div>
       )}
+
+      <div className="content-grid">
+        <DashboardPanel
+          title="Actividad reciente"
+          isLoading={activityQuery.isLoading}
+          isError={activityQuery.isError}
+          isEmpty={activities.length === 0}
+          emptyMessage="No hay préstamos recientes."
+        >
+          <ul className="list">
+            {activities.map((activity) => (
+              <li key={activity.id}>
+                <span>
+                  <strong>{activity.subject ?? `Usuario #${activity.userId ?? '—'}`}</strong>
+                  <br />
+                  {activity.description ?? `Ejemplar #${activity.copyId ?? '—'}`}
+                </span>
+                <span>
+                  {activity.status && <>{activity.status}<br /></>}
+                  {formatActivityDate(activity.borrowedAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </DashboardPanel>
+
+        <DashboardPanel
+          title="Alertas"
+          isLoading={alertsQuery.isLoading}
+          isError={alertsQuery.isError}
+          isEmpty={!hasAlerts}
+          emptyMessage="No hay alertas pendientes."
+        >
+          {alerts && (
+            <ul className="list">
+              <li><span>Préstamos vencidos</span><strong>{alerts.overdueLoans.toLocaleString('es-DO')}</strong></li>
+              <li><span>Reservas pendientes</span><strong>{alerts.pendingReservations.toLocaleString('es-DO')}</strong></li>
+              <li><span>Multas pendientes</span><strong>{alerts.pendingFines.toLocaleString('es-DO')}</strong></li>
+            </ul>
+          )}
+        </DashboardPanel>
+
+        <DashboardPanel
+          title="Disponibilidad por libro"
+          isLoading={availabilityQuery.isLoading}
+          isError={availabilityQuery.isError}
+          isEmpty={availability.length === 0}
+          emptyMessage="No hay datos de disponibilidad para mostrar."
+        >
+          <ul className="list">
+            {availability.map((book) => (
+              <li key={book.id}>
+                <span>{book.title}</span>
+                <strong>{book.available} disponibles de {book.total}</strong>
+              </li>
+            ))}
+          </ul>
+        </DashboardPanel>
+
+        <DashboardPanel
+          title="Préstamos por estado"
+          isLoading={loanStatusesQuery.isLoading}
+          isError={loanStatusesQuery.isError}
+          isEmpty={loanStatuses.length === 0}
+          emptyMessage="No hay préstamos para resumir."
+        >
+          <ul className="list">
+            {loanStatuses.map((item) => (
+              <li key={item.status}>
+                <span>{item.status}</span>
+                <strong>{item.count.toLocaleString('es-DO')}</strong>
+              </li>
+            ))}
+          </ul>
+        </DashboardPanel>
+      </div>
     </section>
   )
 }

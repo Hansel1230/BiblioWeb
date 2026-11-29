@@ -17,6 +17,7 @@ export function useCreateBookCopy(bookId: number) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['book-copies', bookId] })
       void queryClient.invalidateQueries({ queryKey: ['books'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
@@ -28,6 +29,7 @@ export function useUpdateBookCopyStatus(bookId: number) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['book-copies', bookId] })
       void queryClient.invalidateQueries({ queryKey: ['books'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
@@ -40,6 +42,7 @@ export function useDeleteBookCopy(bookId: number) {
       queryClient.setQueryData<BookCopy[]>(['book-copies', bookId], (copies = []) => copies.map((copy) => copy.id === id ? { ...copy, status: 'retired' } : copy))
       void queryClient.invalidateQueries({ queryKey: ['book-copies', bookId] })
       void queryClient.invalidateQueries({ queryKey: ['books'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }

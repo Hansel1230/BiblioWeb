@@ -1,6 +1,10 @@
 export const endpoints = {
   health: '/api/health',
   dashboard: '/api/dashboard/summary',
+  dashboardRecentActivity: '/api/dashboard/recent-activity',
+  dashboardAlerts: '/api/dashboard/alerts',
+  dashboardLoansByStatus: '/api/dashboard/loans-by-status',
+  dashboardBooksAvailability: '/api/dashboard/books-availability',
   books: '/api/books',
   categories: '/api/categories',
   copies: '/api/copies',

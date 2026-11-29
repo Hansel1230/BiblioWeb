@@ -8,6 +8,7 @@ export function useUsers() {
 
 function invalidateUsers(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: ['users'] })
+  void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
 }
 
 export function useCreateUser() {

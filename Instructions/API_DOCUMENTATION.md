@@ -660,6 +660,42 @@ Todos requieren rol `Administrator` o `Librarian`.
 | `GET` | `/api/dashboard/books-availability` | Disponibilidad por libro |
 | `GET` | `/api/dashboard/overdue` | Objeto `{ "count": 0 }` |
 
+`GET /api/dashboard/recent-activity` devuelve los préstamos recientes con
+`id`, `userId`, `copyId`, `borrowedAt` y `status`. `GET
+/api/dashboard/alerts` devuelve conteos agregados:
+
+```json
+{
+  "overdueLoans": 0,
+  "pendingReservations": 0,
+  "pendingFines": 0
+}
+```
+
+`GET /api/dashboard/books-availability` devuelve un arreglo de libros:
+
+```json
+[
+  {
+    "id": 1,
+    "title": "Clean Code",
+    "total": 3,
+    "available": 2
+  }
+]
+```
+
+`GET /api/dashboard/loans-by-status` devuelve conteos por estado:
+
+```json
+[
+  {
+    "status": "Returned",
+    "count": 3
+  }
+]
+```
+
 Ejemplo de `/api/dashboard/summary`:
 
 ```json
@@ -667,9 +703,7 @@ Ejemplo de `/api/dashboard/summary`:
   "activeLoans": 12,
   "availableBooks": 85,
   "activeUsers": 42,
-  "overdueLoans": 3,
-  "recentActivity": [],
-  "alerts": []
+  "overdueLoans": 3
 }
 ```
 

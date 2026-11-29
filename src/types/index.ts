@@ -19,6 +19,34 @@ export type DashboardData = {
   alerts: Array<{ id: number; label: string; detail: string }>
 }
 
+export type DashboardActivity = {
+  id: number
+  userId?: number
+  copyId?: number
+  borrowedAt?: string
+  status: string
+  subject?: string
+  description?: string
+}
+
+export type DashboardAlertCounts = {
+  overdueLoans: number
+  pendingReservations: number
+  pendingFines: number
+}
+
+export type DashboardBookAvailability = {
+  id: number
+  title: string
+  total: number
+  available: number
+}
+
+export type DashboardLoanStatus = {
+  status: string
+  count: number
+}
+
 export type Book = {
   id: number
   title: string
